@@ -15,7 +15,7 @@
 
       <nav class="footer">
         <NuxtLink to="/">HOME</NuxtLink> |
-        <NuxtLink to="/achdb">ACH DB</NuxtLink> |
+        <AchdbLogin /> |
         <NuxtLink to="/about">ABOUT</NuxtLink>
       </nav>
     </v-main>
@@ -28,6 +28,7 @@
 
 import './main.css'
 import '@mdi/font/css/materialdesignicons.css'
+import AchDBLogin from '@/components/AchdbLogin.vue'
 import Header from '@/components/Header.vue'
 import RecipeSearchOverlay from '@/components/RecipeSearchOverlay.vue'
 

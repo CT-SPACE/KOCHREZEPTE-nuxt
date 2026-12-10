@@ -96,3 +96,13 @@ export async function uploadRecipeImages(big: Blob, small: Blob) {
     body: form,
   });
 }
+
+export async function loginToAchDB(
+  password: string,
+  rememberMe: boolean,
+): Promise<void> {
+  await $fetch("/api/login", {
+    method: "POST",
+    body: { password, rememberMe },
+  });
+}

@@ -152,8 +152,8 @@ const instructionSteps = computed<InstructionStep[]>(() => {
       </picture>
     </div>
     <div class="pad16 center">
-      <span>{{ meal.strCategory }}&nbsp;&nbsp;|&nbsp;&nbsp;</span>
-      <span>{{ meal.strCountry }}</span><br>
+      <span v-if="meal.strCategory">{{ meal.strCategory }}&nbsp;&nbsp;|&nbsp;&nbsp;</span>
+      <span v-if="meal.strCountry">{{ meal.strCountry }}</span><br>
       <span v-if="isPersonalId(meal.idMeal) && meal.strPrepTime > 0">
         <img src="/assets/img/cutting-board.svg" class="icons" alt="Preperation Time"></img> {{
           meal.strPrepTime

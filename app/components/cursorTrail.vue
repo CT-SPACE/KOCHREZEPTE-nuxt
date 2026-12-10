@@ -1,33 +1,16 @@
-
 <script setup>
 import { onMounted, onUnmounted } from 'vue'
 
-const modules = import.meta.glob('/assets/icons/*.svg', { eager: true,  import: 'default' })
+const modules = import.meta.glob('/assets/icons/*.svg', { eager: true, import: 'default' })
 const icons = Object.values(modules)
 console.log('icons: ', icons)
 
 
 onMounted(() => window.addEventListener('mousemove', onMove))
-// const icons = [
-//   '/assets/icons/fish-plate.svg',
-//   '/assets/icons/pancakes.svg',
-//   '/assets/icons/cup.svg',
-//   '/assets/icons/salad.svg'
-// ]
 
-// const modules = import.meta.glob('/public/assets/icons/*.svg', { eager: true })
-
-// // Pfade extrahieren
-// const icons = Object.keys(modules).map(path => {
-//   // /public/icons/pot.svg → /icons/pot.svg
-//   return path.replace('/public', '')
-// })
 
 let lastX = null
 let lastY = null
-
-// const MIN_DIST = 80     // Mindestabstand
-// const MAX_DIST = 120    // Maximalabstand
 
 const distance = (x1, y1, x2, y2) => Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
 

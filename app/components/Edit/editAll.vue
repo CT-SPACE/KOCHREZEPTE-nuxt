@@ -10,7 +10,7 @@
                     <EditRecipeDataRecipeBaseFields v-model="localRecipe" :source-types="sourceTypes" />
                     <template v-if="isPersonal">
                         <EditRecipeDataRecipeAllFields v-model="localRecipe" />
-                        <v-divider></v-divider>
+                        <!-- <v-divider></v-divider> -->
                         <div class="zubereitung">
                             <EditRecipeDataRecipeIngredientsEditor v-model="localRecipeIngredients" :units="units"
                                 :ingredient-options="ingredientOptions" :recipe-ingredients="recipeIngredients" />
@@ -178,33 +178,6 @@ watch(isPersonal, (personal) => {
     }
 })
 
-// async function save() {
-//     const { valid } = await formRef.value.validate()
-
-//     if (!valid) {
-//         await nextTick()
-//         document.querySelector('.v-input--error')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-//         return
-//     }
-//     if (!isPersonal.value) { localRecipeIngredients.value = [] }
-//     try {
-
-//         const ingredients = localRecipeIngredients.value
-//         const sources = localSources.value
-
-//         if (props.editMode === 'new') {
-//             await createRecipe(localRecipe.value, ingredients, sources)
-//         } else {
-//             await updateRecipe(localRecipe.value, ingredients, sources)
-//         }
-//         emit('saved', props.editMode)
-//         cancel();
-//     } catch (err) {
-//         console.error('Speichern fehlgeschlagen:', err)
-//     }
-
-// }
-
 async function save() {
     if (saving.value) return
 
@@ -322,10 +295,10 @@ function cancel() {
     border: 1px solid #f6f6f6
 }
 
-.v-divider {
+/* .v-divider {
     color: green;
     margin: 5px 10px;
-}
+} */
 
 .zubereitung {
     margin: 8px 0;
