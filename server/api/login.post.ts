@@ -1,3 +1,5 @@
+import { defaults as sealDefaults } from "iron-webcrypto";
+
 export default defineEventHandler(async (event) => {
   const { achdbPasswordHash } = useRuntimeConfig(event);
   //   const body = await readBody<{ password?: unknown }>(event);
@@ -35,10 +37,20 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  await replaceUserSession(event, {
-    user: { id: "achdb" },
-    loggedInAt: Date.now(),
-  });
-
-  return { sucess: true };
+  await replaceUserSession(
+    event,
+    {
+      user: { id: "achdb" },
+      loggedInAt: Date.now(),
+    },
+    body.rememberMe
+      ? { maxAge: 30 * 24 * 60 * 60 }
+      : {
+          maxAge: 0,
+          seal: {
+            ...sealDefaults,
+            ttl: 12 * 60 * 60 * 1000,
+          },
+        },
+  );
 });

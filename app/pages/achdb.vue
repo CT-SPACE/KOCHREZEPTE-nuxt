@@ -77,6 +77,7 @@ import { ref, onMounted } from 'vue'
 // import { getRecipesFromData, type RecipeData } from '../utils/data.service'
 import { getAllSourceTypesFromDB, getRecipeIngredientsFromDB, getAllUnitsFromDB, getAllRecipesFromDB, getAllIngredientsFromDB } from '../utils/achdb.service'
 import type { DbRecipe, DbSourceType, DbUnits, DbRecipeIngredients } from '../types/dbRecipe.type'
+definePageMeta({ middleware: "achdb-auth" });
 
 const selectedIngredients = ref<DbRecipeIngredients>([])
 const recipes = ref<DbRecipe[]>([])
@@ -90,6 +91,7 @@ const selected = ref<DbRecipe | null>(null)
 const ingredientOptions = ref<{ id: number; name: string }[]>([])
 const newSourceTypeId = ref<number>()
 const snackbar = reactive({ show: false, text: '', color: 'success' })
+
 
 
 async function loadRecipesTableValues() {

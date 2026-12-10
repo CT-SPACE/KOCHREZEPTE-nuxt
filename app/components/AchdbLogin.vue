@@ -3,13 +3,14 @@ import { loginToAchDB } from "../utils/achdb.service";
 
 const { loggedIn, fetch: fetchSession } = useUserSession();
 
-const open = ref(false);
+// const open = ref(false);
+const loginOverlayOpen = useState("achdb-login-open", () => false);
 const password = ref("");
 const loading = ref(false);
 const error = ref("");
 const rememberMe = ref(true);
 
-watch(open, (isOpen) => {
+watch(loginOverlayOpen, (isOpen) => {
     if (!isOpen) {
         password.value = "";
         error.value = "";
@@ -31,7 +32,7 @@ async function login() {
             return;
         }
 
-        open.value = false;
+        loginOverlayOpen.value = false;
         await navigateTo("/achdb");
     } catch {
         error.value = "Anmeldung fehlgeschlagen.";
@@ -40,12 +41,22 @@ async function login() {
         loading.value = false;
     }
 }
+
+const route = useRoute();
+
+watch(
+    () => route.query.achdbLogin,
+    (value) => {
+        if (value === "1") loginOverlayOpen.value = true;
+    },
+    { immediate: true },
+);
 </script>
 
 <template>
     <NuxtLink v-if="loggedIn" to="/achdb">ACH DB</NuxtLink>
 
-    <v-menu v-else v-model="open" location="top center" :close-on-content-click="false">
+    <v-menu v-else v-model="loginOverlayOpen" location="top center" :close-on-content-click="false">
         <template #activator="{ props }">
             <a href="/achdb" v-bind="props" @click.prevent>ACH DB</a>
         </template>
