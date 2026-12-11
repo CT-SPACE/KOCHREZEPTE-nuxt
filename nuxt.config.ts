@@ -19,8 +19,6 @@ export default defineNuxtConfig({
 
   modules: ["@unocss/nuxt", "nuxt-auth-utils"],
   runtimeConfig: {
-    // achdbPasswordHash: "",
-    achdbPasswordHash:
-      "$scrypt$n=16384,r=8,p=1$kMuXUyrszOXp6iYOIhwmYA$pxVvt2bm/LgfCziS4pC/nRL1QYWtGO9aIklxUS97OT6l9QVM00Q0cke0per3EfcPyUGSKGp/M2EFBl+yQuFnfw",
+    achdbPasswordHash: "",
   },
 });
