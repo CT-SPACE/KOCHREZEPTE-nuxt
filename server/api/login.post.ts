@@ -2,7 +2,7 @@ import { defaults as sealDefaults } from "iron-webcrypto";
 
 export default defineEventHandler(async (event) => {
   const { achdbPasswordHash } = useRuntimeConfig(event);
-  //   const body = await readBody<{ password?: unknown }>(event);
+
   const body = await readBody<{
     password?: unknown;
     rememberMe?: unknown;

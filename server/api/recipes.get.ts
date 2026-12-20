@@ -1,8 +1,9 @@
 ﻿export default defineEventHandler(async (event) => {
-  const db = event.context.cloudflare.env.ACHDB;
   const query = getQuery(event);
   const personalOnly = query.personal === "1";
+  if (!personalOnly) await requireUserSession(event);
 
+  const db = event.context.cloudflare.env.ACHDB;
   const statement = db.prepare(
     `
 SELECT 
