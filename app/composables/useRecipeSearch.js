@@ -1,4 +1,6 @@
 
+import { getPersonalRecipesFromDB } from '../utils/personal.service'
+
 const API = 'https://www.themealdb.com/api/json/v1/1'
 
 const isOpen = ref(false)
@@ -14,6 +16,11 @@ const ingredientsList = ref([])
 const results = ref([])
 const loading = ref(false)
 const listsLoaded = ref(false)
+
+const MIN_TERM_LENGTH = 3
+
+const personalMeals = ref([])
+const personalLoaded = ref(false)
 
 let debounceTimer = null
 
@@ -45,17 +52,27 @@ async function loadLists() {
             .filter(Boolean)
             .sort((a, b) => a.localeCompare(b))
 
-        countries.value = (areaData.meals || [])
+        countries.value = ['Persönlich', ...(areaData.meals || [])
             .map((m) => m.strCountry)
             .filter(Boolean)
             .sort((a, b) => a.localeCompare(b))
-
+        ]
         ingredientsList.value = (ingrData.meals || [])
             .map((m) => m.strIngredient)
             .filter(Boolean)
             .sort((a, b) => a.localeCompare(b))
 
         listsLoaded.value = true
+    } catch (err) {
+        console.error(err)
+    }
+}
+
+async function loadPersonalMeals() {
+    if (personalLoaded.value) return
+    try {
+        personalMeals.value = await getPersonalRecipesFromDB()
+        personalLoaded.value = true
     } catch (err) {
         console.error(err)
     }
@@ -71,11 +88,75 @@ function intersectByIdMeal(lists) {
     })
 }
 
-async function enrichWithDetails(meals) {
-    const detailed = await Promise.all(
-        meals.map((m) => fetchJson(`${API}/lookup.php?i=${m.idMeal}`))
-    )
-    return detailed.map((d) => d.meals?.[0]).filter(Boolean)
+// async function enrichWithDetails(meals) {
+//     const detailed = await Promise.all(
+//         meals.map((m) => fetchJson(`${API}/lookup.php?i=${m.idMeal}`))
+//     )
+//     return detailed.map((d) => d.meals?.[0]).filter(Boolean)
+// }
+
+async function queryMatches() {
+    if (!query.value) return null
+
+    const nameReq = fetchJson(`${API}/search.php?s=${encodeURIComponent(query.value)}`)
+    const extraReqs = []
+
+    if (query.value.length >= MIN_TERM_LENGTH) {
+        const q = query.value.toLowerCase()
+
+        const matchedIngredients = ingredientsList.value
+            .filter((i) => i.toLowerCase().includes(q))
+            .slice(0, 6)
+        const matchedCategories = categories.value
+            .filter((c) => c.toLowerCase().includes(q))
+            .slice(0, 6)
+        const matchedCountries = countries.value
+            .filter((c) => c !== 'Persönlich' && c.toLowerCase().includes(q))
+            .slice(0, 6)
+
+        extraReqs.push(
+            ...matchedIngredients.map((i) => fetchJson(`${API}/filter.php?i=${encodeURIComponent(i)}`)),
+            ...matchedCategories.map((c) =>
+                fetchJson(`${API}/filter.php?c=${encodeURIComponent(c)}`).then((r) => ({
+                    meals: (r.meals || []).map((m) => ({ ...m, strCategory: c })),
+                }))
+            ),
+            ...matchedCountries.map((c) => fetchJson(`${API}/filter.php?a=${encodeURIComponent(c)}`))
+        )
+    }
+
+    const responses = await Promise.all([nameReq, ...extraReqs])
+    const merged = new Map()
+    responses.flatMap((r) => r.meals || []).forEach((m) => merged.set(m.idMeal, m))
+
+    return [...merged.values()]
+    // return { meals: [...merged.values()], expanded: extraReqs.length > 0 }
+}
+
+function matchesPersonal(meal) {
+    const q = query.value.trim().toLowerCase()
+
+    const nameMatch = !q || meal.strMeal.toLowerCase().includes(q)
+    const ingredientMatch =
+        q.length >= MIN_TERM_LENGTH &&
+        (meal.ingredientNames ?? []).some((i) => i.toLowerCase().includes(q))
+    const categoryTextMatch =
+        q.length >= MIN_TERM_LENGTH && !!meal.strCategory?.toLowerCase().includes(q)
+    const queryMatch = !q || nameMatch || ingredientMatch || categoryTextMatch
+
+    const categoryFilterMatch =
+        !categoryFilter.value ||
+        meal.strCategory?.toLowerCase() === categoryFilter.value.toLowerCase()
+
+    const ingredientFilterMatch =
+        !ingredientFilter.value ||
+        (meal.ingredientNames ?? []).some(
+            (i) => i.toLowerCase() === ingredientFilter.value.toLowerCase()
+        )
+
+    const countryFilterMatch = !countryFilter.value || meal.strCountry === countryFilter.value
+
+    return queryMatch && categoryFilterMatch && ingredientFilterMatch && countryFilterMatch
 }
 
 async function performSearch() {
@@ -87,23 +168,19 @@ async function performSearch() {
     loading.value = true
 
     try {
-        const requests = []
-        let searchUsed = false
+        const queryMeals = await queryMatches()
 
-        if (query.value) {
-            searchUsed = true
-            requests.push(
-                fetchJson(`${API}/search.php?s=${encodeURIComponent(query.value)}`)
-            )
-        }
-        if (countryFilter.value) {
+        const requests = []
+        if (countryFilter.value && countryFilter.value !== 'Persönlich') {
             requests.push(
                 fetchJson(`${API}/filter.php?a=${encodeURIComponent(countryFilter.value)}`)
             )
         }
         if (categoryFilter.value) {
             requests.push(
-                fetchJson(`${API}/filter.php?c=${encodeURIComponent(categoryFilter.value)}`)
+                fetchJson(`${API}/filter.php?c=${encodeURIComponent(categoryFilter.value)}`).then((r) => ({
+                    meals: (r.meals || []).map((m) => ({ ...m, strCategory: categoryFilter.value })),
+                }))
             )
         }
         if (ingredientFilter.value) {
@@ -113,13 +190,13 @@ async function performSearch() {
         }
 
         const responses = await Promise.all(requests)
-        const lists = responses.map((r) => r.meals || [])
-        const intersected = intersectByIdMeal(lists)
+        const otherLists = responses.map((r) => r.meals || [])
+        const lists = queryMeals ? [queryMeals, ...otherLists] : otherLists
+        const apiResults = intersectByIdMeal(lists)
 
-        results.value =
-            searchUsed && requests.length === 1
-                ? intersected
-                : await enrichWithDetails(intersected)
+        const personalResults = personalMeals.value.filter(matchesPersonal)
+
+        results.value = [...personalResults, ...apiResults]
     } catch (err) {
         console.error(err)
         results.value = []
@@ -133,12 +210,12 @@ function scheduleSearch() {
     debounceTimer = setTimeout(performSearch, 300)
 }
 
-function openSearchLayer(initialQuery) {
+async function openSearchLayer(initialQuery) {
     if (typeof initialQuery === 'string') {
         query.value = initialQuery
     }
     isOpen.value = true
-    loadLists()
+    await Promise.all([loadLists(), loadPersonalMeals()])
     scheduleSearch()
 }
 
