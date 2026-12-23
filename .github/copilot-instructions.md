@@ -48,7 +48,9 @@ Do not mix these two: components/composables under the "API" naming (`api.servic
 
 ## Rules
 
-- Never edit, create, or delete files automatically. Always explain the proposed changes first and wait for explicit user confirmation before applying them.
+- Never edit, create, or delete files unless the user explicitly authorizes implementation.
+- For read-only interactions, always explain proposed changes without modifying files.
+- When the user explicitly selects the Implementation agent and assigns an implementation task, file modifications are permitted within the scope of that task.
 - Solutions must always match the current project architecture and framework version used in this repository. Never propose APIs, commands, or patterns that are deprecated or belong to older major versions of the frameworks used in this repository.
 - Always answer clearly, objectively, and simply. No long introductions, no self-praise, and no feel-good phrases.
 - “Always read configuration files (e.g., wrangler.toml) before making any assumptions; do not rely on this description.”
